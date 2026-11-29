@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cairo Metro Guide</title>
+<script src="https://cdn.jsdelivr.net/npm/pyodide@314.0.8/pyodide.js"></script>
+<script src="py_bundle.js"></script>
+<style>
+  :root{
+    --bg:#F6F0E8; --panel:#FBF7F2; --input:#FFFFFF; --ink:#1a1f2b; --muted:#8A7F70; --line:#E6DCCD; --toggle:#EFE6D8;
+    --accent:#800020; --accent-hover:#5E0018;
+    --navy:#14213d; --gold:#fca311; --l1:#1f5fbf; --l2:#d62828; --l3:#2a9d3f;
+    --radius:16px; --shadow:0 1px 2px rgba(20,33,61,.06),0 8px 24px rgba(20,33,61,.08);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{font-family:"Segoe UI",Tahoma,system-ui,-apple-system,Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);display:flex;flex-direction:column}
+  header{background:var(--navy);color:#fff;padding:12px 24px;display:flex;align-items:center;gap:14px;flex:none}
+  .logo{width:40px;height:40px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:900;font-size:22px;box-shadow:0 0 0 3px rgba(255,255,255,.18);flex:none}
+  header h1{font-size:20px;margin:0;letter-spacing:.2px}
+  header p{margin:0;font-size:12.5px;opacity:.75}
+  .hright{margin-inline-start:auto;display:flex;align-items:center;gap:16px}
+  .stripes{display:flex;gap:6px}
+  .stripes i{width:30px;height:6px;border-radius:3px;display:block}
+  .lang{display:inline-grid;grid-auto-flow:column;background:rgba(255,255,255,.14);border-radius:10px;padding:3px;gap:3px}
+  .lang button{border:0;background:transparent;color:#fff;font:inherit;font-weight:700;font-size:13px;padding:5px 12px;border-radius:8px;cursor:pointer}
+  .lang button.on{background:#fff;color:var(--navy)}
+  main{flex:1;min-height:0;display:grid;grid-template-columns:430px 1fr;gap:16px;padding:16px}
+  aside{overflow:auto;display:flex;flex-direction:column;gap:14px;padding-inline-end:2px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px}
+  .tabs{display:grid;grid-template-columns:1fr 1fr;background:var(--toggle);border-radius:12px;padding:4px;gap:4px}
+  .tabs button,.seg button{border:0;background:transparent;font:inherit;font-weight:600;color:var(--muted);padding:9px 10px;border-radius:9px;cursor:pointer;transition:.15s}
+  .tabs button.on,.seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+  .seg{display:inline-grid;grid-auto-flow:column;background:var(--toggle);border-radius:10px;padding:3px;gap:3px}
+  .seg button{padding:6px 14px;font-size:13px}
+  label{display:block;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin:14px 0 6px}
+  .field{position:relative}
+  .field .dot{position:absolute;inset-inline-start:12px;top:50%;transform:translateY(-50%);width:12px;height:12px;border-radius:50%;border:3px solid var(--ink);background:#fff;z-index:1}
+  .field .dot.end{border-radius:3px;background:var(--ink)}
+  input[type=text]{width:100%;padding:12px 12px;padding-inline-start:36px;border:1.5px solid var(--line);border-radius:12px;font:inherit;background:#fff;color:var(--ink)}
+  input[type=text]:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(128,0,32,.15)}
+  .dd{position:absolute;z-index:50;inset-inline:0;top:calc(100% + 4px);background:#fff;border:1.5px solid var(--accent);border-radius:12px;max-height:260px;overflow:auto;box-shadow:var(--shadow)}
+  .dd div{padding:9px 12px;cursor:pointer;display:flex;justify-content:space-between;gap:10px;font-size:14px}
+  .dd div small{color:var(--muted);font-size:12px}
+  .dd div.act,.dd div:hover{background:var(--toggle)}
+  .dd .none{color:var(--muted);cursor:default}
+  .swap{display:block;margin:6px auto -2px;border:1.5px solid var(--line);background:#fff;border-radius:50%;width:34px;height:34px;cursor:pointer;font-size:16px}
+  .swap:hover{background:var(--toggle)}
+  .chips{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .chip{border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:10px 12px;text-align:start;cursor:pointer;font:inherit;transition:.15s;color:var(--ink)}
+  .chip b{display:block;font-size:13.5px}
+  .chip small{color:var(--muted);font-size:11.5px}
+  .chip.on{border-color:var(--accent);background:var(--accent);color:#fff}
+  .chip.on small{color:#f0d5db}
+  .actions{display:grid;grid-template-columns:1.1fr 1fr;gap:10px;margin-top:16px}
+  .btn{border:0;border-radius:12px;padding:13px 8px;font:inherit;font-weight:700;cursor:pointer;transition:.15s}
+  .btn.primary{background:var(--accent);color:#fff}
+  .btn.primary:hover{background:var(--accent-hover)}
+  .btn.ghost{background:#fff;border:1.5px solid var(--accent);color:var(--accent)}
+  .btn.ghost:hover{background:var(--toggle)}
+  .hint{font-size:12px;color:var(--muted);margin-top:10px;line-height:1.6}
+  .err{background:#fdecea;color:#8a1c14;border:1px solid #f5c2bd;border-radius:10px;padding:10px 12px;font-size:13px}
+  .warn{background:#fff6e0;color:#7a5200;border:1px solid #f4dba0;border-radius:10px;padding:8px 10px;font-size:12.5px;margin-top:8px}
+  .endpoints{display:grid;gap:8px;margin-bottom:12px;font-size:13.5px}
+  .endpoints>div{display:flex;gap:8px;align-items:flex-start}
+  .endpoints .k{font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;width:40px;flex:none;padding-top:2px}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .stat{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 6px;text-align:center}
+  .stat .n{font-size:24px;font-weight:800;line-height:1.1}
+  .stat .n small{font-size:12px;font-weight:600;color:var(--muted)}
+  .stat .t{font-size:10.5px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);margin-top:2px}
+  .stat.price{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .stat.price .t,.stat.price small{color:#f0d5db}
+  .door{font-size:12.5px;color:var(--muted);margin:10px 2px 0;line-height:1.6}
+  .total{background:#eef6ee;border:1px solid #cfe5cf;color:#1d5a2b;border-radius:12px;padding:10px 12px;font-size:13px;margin-top:10px;line-height:1.55}
+  h3{font-size:13px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);margin:18px 0 10px}
+  .steps{list-style:none;margin:0;padding:0}
+  .step{display:grid;grid-template-columns:28px 1fr;gap:10px;position:relative;padding-bottom:14px}
+  .step:last-child{padding-bottom:0}
+  .step::before{content:"";position:absolute;inset-inline-start:13px;top:26px;bottom:-2px;width:3px;background:var(--c,#999);opacity:.45;border-radius:2px}
+  .step:last-child::before{display:none}
+  .badge{width:28px;height:28px;border-radius:50%;background:var(--c,#999);color:#fff;display:grid;place-items:center;font-size:12px;font-weight:800;z-index:1}
+  .step .txt{font-size:14px;line-height:1.55}
+  .pill{display:inline-block;color:#fff;font-weight:700;font-size:12px;padding:1px 9px;border-radius:99px}
+  details{margin-top:8px}
+  summary{cursor:pointer;font-size:12.5px;color:var(--muted);font-weight:600}
+  .stlist{font-size:12.5px;line-height:1.9;margin:6px 0 0}
+  table.cmp{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:6px}
+  table.cmp th,table.cmp td{padding:8px;border-bottom:1px solid var(--line);text-align:center}
+  table.cmp th:first-child,table.cmp td:first-child{text-align:start;color:var(--muted)}
+  table.cmp th{font-size:12px}
+  .why{background:var(--toggle);border-radius:12px;padding:12px 14px;font-size:13.5px;line-height:1.6;margin-top:12px}
+  .why ul{margin:6px 0;padding-inline-start:20px}
+  .tr-block{margin-top:12px}
+  .tr-title{font-size:13px;font-weight:700;margin-bottom:6px}
+  .opt{display:grid;grid-template-columns:26px 1fr auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px dashed var(--line);font-size:13.5px}
+  .opt:last-of-type{border-bottom:0}
+  .opt .ic{font-size:18px;text-align:center}
+  .opt .pr{text-align:end;font-weight:700;white-space:nowrap}
+  .opt .pr small{display:block;color:var(--muted);font-weight:500;font-size:11.5px}
+  .tr-note{font-size:11.5px;color:var(--muted);line-height:1.6;margin-top:10px}
+  a.maps{display:inline-block;margin-top:6px;font-size:12.5px;font-weight:700;color:var(--l1);text-decoration:none}
+  a.maps:hover{text-decoration:underline}
+  .nearest-item{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-bottom:1px solid var(--line);font-size:14px;gap:8px}
+  .nearest-item:last-child{border:0}
+  .nearest-item .rank{width:24px;height:24px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:12px;font-weight:800;flex:none}
+  .mapwrap{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;min-height:420px;direction:ltr}
+  #map{width:100%;height:100%;display:block;cursor:grab;touch-action:none;direction:ltr}
+  #map.drag{cursor:grabbing}
+  #map text{font-family:"Segoe UI",Tahoma,system-ui,sans-serif;paint-order:stroke;stroke:#FBF7F2;stroke-linejoin:round;pointer-events:none}
+  .legend{position:absolute;left:14px;top:14px;background:rgba(255,253,248,.94);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:12px;display:grid;gap:5px;backdrop-filter:blur(4px);direction:inherit}
+  html[dir=rtl] .legend{direction:rtl}
+  .legend div{display:flex;align-items:center;gap:8px}
+  .sw{width:22px;height:5px;border-radius:3px;display:inline-block}
+  .mk{width:11px;height:11px;display:inline-block;border:2px solid #111}
+  .zoom{position:absolute;right:14px;bottom:14px;display:grid;gap:6px}
+  .zoom button{width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:#fff;font-size:20px;cursor:pointer;box-shadow:var(--shadow)}
+  .zoom button:hover{background:var(--toggle)}
+  .loading{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted)}
+  @keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+  .anim{stroke-dasharray:1;animation:draw .9s ease-out forwards}
+  html[dir=rtl] label,html[dir=rtl] h3,html[dir=rtl] .stat .t,html[dir=rtl] .endpoints .k{letter-spacing:0;text-transform:none}
+  @media(max-width:900px){
+    body{height:auto}
+    main{grid-template-columns:1fr}
+    .mapwrap{height:70vh;order:-1}
+    .stripes{display:none}
+    header p{display:none}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">M</div>
+  <div><h1 data-i="title"></h1><p data-i="subtitle"></p></div>
+  <div class="hright">
+    <div class="stripes"><i style="background:var(--l1)"></i><i style="background:var(--l2)"></i><i style="background:var(--l3)"></i></div>
+    <div class="lang" id="lang"><button data-l="en">EN</button><button data-l="ar">عربي</button></div>
+  </div>
+</header>
+
+<main>
+<aside>
+  <div class="card">
+    <div class="tabs">
+      <button id="tab-plan" class="on" data-i="tabPlan"></button>
+      <button id="tab-near" data-i="tabNear"></button>
+    </div>
+
+    <div id="plan">
+      <label style="margin-top:16px" data-i="pickBy"></label>
+      <div class="seg" id="pickSeg"><button data-v="Area" class="on" data-i="area"></button><button data-v="Station" data-i="station"></button></div>
+
+      <label data-i="from"></label>
+      <div class="field"><span class="dot"></span><input id="from" type="text" autocomplete="off" data-ph="ph"></div>
+      <button class="swap" id="swap" title="⇅">⇅</button>
+      <label style="margin-top:4px" data-i="to"></label>
+      <div class="field"><span class="dot end"></span><input id="to" type="text" autocomplete="off" data-ph="ph"></div>
+
+      <label data-i="routeType"></label>
+      <div class="chips" id="modes"></div>
+
+      <div class="actions">
+        <button class="btn primary" id="go" data-i="go"></button>
+        <button class="btn ghost" id="cmp" data-i="cmp"></button>
+      </div>
+      <p class="hint" id="cfgHint"></p>
+    </div>
+
+    <div id="near" hidden>
+      <label style="margin-top:16px" data-i="yourArea"></label>
+      <div class="field"><span class="dot"></span><input id="nearArea" type="text" autocomplete="off" data-ph="ph"></div>
+      <div class="actions" style="grid-template-columns:1fr"><button class="btn primary" id="nearGo" data-i="nearGo"></button></div>
+      <p class="hint" data-i="nearHint"></p>
+    </div>
+  </div>
+
+  <div id="out"></div>
+</aside>
+
+<section class="mapwrap">
+  <svg id="map" xmlns="http://www.w3.org/2000/svg"></svg>
+  <div class="legend" id="legend"></div>
+  <div class="zoom"><button id="zin">+</button><button id="zout">−</button><button id="zfit" style="font-size:14px">⤢</button></div>
+  <div class="loading" id="loading">Loading Python… / جاري تحميل بايثون…</div>
+</section>
+</main>
+
+<script>
+/* ======================================================================
+   Translations
+   ====================================================================== */
+const I = {
+  en: {
+    title: "Cairo Metro Guide", subtitle: "Find the route, transfers, ticket price and time",
+    tabPlan: "Plan a trip", tabNear: "Nearest station", pickBy: "Choose places by",
+    area: "Area", station: "Station", from: "From (where you live)", to: "To (where you want to go)",
+    ph: "Type to search (English or Arabic)…", routeType: "Route type",
+    fastest: "Fastest", bfs: "Fewest stations", fewest_transfers: "Fewest transfers", cheapest: "Cheapest",
+    go: "Find route", cmp: "Compare BFS vs Dijkstra",
+    yourArea: "Your area", nearGo: "Show nearest stations", nearHint: "Straight-line distance, walking at 5 km/h.",
+    line: "Line", interchange: "Interchange", start: "Start", end: "End", change: "Change",
+    bfsLeg: "BFS", dijLeg: "Dijkstra",
+    fromK: "From", toK: "To", nearestStation: "nearest station", km: "km", minWalk: "min walk",
+    far: "Far from the metro — you will need transport to reach the station.",
+    stations: "Stations", transfers: "Transfers", metroTime: "Metro time", ticket: "Ticket", min: "min", egp: "EGP",
+    changeAt: "Change at", door: (a, d) => `🚶 Getting to / from the stations ≈ ${a} min → door-to-door ≈ <b>${d} min</b>`,
+    steps: "Steps", board: "Board", changeTo: "Change to", at: "at", towards: "towards",
+    ride: (n) => `ride <b>${n}</b> station${n > 1 ? "s" : ""}`, getOff: "Get off at", transferSt: "(transfer station)",
+    allStations: (n) => `All stations in order (${n})`,
+    trTitle: "Getting to and from the stations",
+    toStation: (a, s) => `From <b>${a}</b> to <b>${s}</b> station`, fromStation: (s, a) => `From <b>${s}</b> station to <b>${a}</b>`,
+    walk: "Walk", microbus: "Microbus (serfis)", taxi: "White taxi", ride_hailing: "Uber / Careem / inDrive",
+    free: "Free", approx: "~", maps: "Exact bus / microbus lines in Google Maps",
+    trNote: "Estimates based on distance. White taxi uses the Cairo tariff (15 EGP to start, including the first km, then 4 EGP per km, as of March 2026). Microbus fares are fixed per line and posted on a sticker on the vehicle, so the range here is only an estimate. App prices change with demand.",
+    total: (lo, hi) => `💰 Estimated total with transport: <b>${lo === hi ? lo : lo + "–" + hi} EGP</b> (metro ticket + the cheapest option at each end)`,
+    sameSt: "Both places use the same station, so you don't need the metro for this trip. 🚶",
+    cmpTitle: "BFS vs Dijkstra", cmpFew: "fewest stations", cmpFast: "fastest", time: "Time",
+    whySame: "Both algorithms returned the <b>same route</b>. On this trip the path with the fewest stations is also the fastest one, so the transfer penalty changes nothing.",
+    whyDiff: (ms, tm) => `The routes are <b>different</b> because the two algorithms measure “best” differently:<ul><li><b>BFS</b> treats every edge as 1 and only minimizes the <i>number of stations</i>. It doesn't know that changing lines costs time.</li><li><b>Dijkstra</b> uses real minutes (${ms} min per station + ${tm} min per transfer).</li></ul>`,
+    whyMore: (ds, dx, dt) => `Here Dijkstra travels ${ds} more station(s) but saves ${dx} transfer(s), so the trip is <b>${dt} min faster</b>.`,
+    whyEqual: (dx, dt) => `Both routes pass through the same number of stations, but Dijkstra needs ${dx} fewer transfer(s), so it is <b>${dt} min faster</b>. BFS sees the two routes as equal and returns the first one it finds.`,
+    whyTime: "Both routes take the same time but go through different stations.",
+    whyBfs: "BFS happens to be faster here, but it was not designed to optimize time.",
+    bfsRoute: "BFS route", dijRoute: "Dijkstra route",
+    nearTitle: (a) => `Nearest stations to ${a}`, farArea: "This area is far from the metro (more than 3 km).",
+    pickBoth: (x) => `Please pick both places from the list (choose by ${x}).`, pickOne: "Please pick an area from the list.",
+    noResults: "No match", cfgTime: (ms, tm) => `Time = stations × ${ms} min + transfers × ${tm} min.`, cfgTicket: "Ticket",
+    tier: (m, p) => `≤${m} stations = ${p} EGP`,
+  },
+  ar: {
+    title: "دليل مترو القاهرة", subtitle: "اعرف الطريق وأماكن التبديل وسعر التذكرة والوقت",
+    tabPlan: "خطّط رحلتك", tabNear: "أقرب محطة", pickBy: "اختار الأماكن عن طريق",
+    area: "المنطقة", station: "المحطة", from: "من (مكان سكنك)", to: "إلى (المكان اللي رايحه)",
+    ph: "اكتب للبحث (عربي أو إنجليزي)…", routeType: "نوع الرحلة",
+    fastest: "الأسرع", bfs: "أقل عدد محطات", fewest_transfers: "أقل تبديلات", cheapest: "الأرخص",
+    go: "ابحث عن الطريق", cmp: "قارن BFS و Dijkstra",
+    yourArea: "منطقتك", nearGo: "اعرض أقرب المحطات", nearHint: "المسافة في خط مستقيم، والمشي بسرعة 5 كم/ساعة.",
+    line: "الخط", interchange: "محطة تبديل", start: "البداية", end: "النهاية", change: "تبديل",
+    bfsLeg: "BFS", dijLeg: "Dijkstra",
+    fromK: "من", toK: "إلى", nearestStation: "أقرب محطة", km: "كم", minWalk: "دقيقة مشي",
+    far: "بعيدة عن المترو — هتحتاج مواصلات توصّلك للمحطة.",
+    stations: "المحطات", transfers: "التبديلات", metroTime: "وقت المترو", ticket: "التذكرة", min: "دقيقة", egp: "جنيه",
+    changeAt: "بدّل في", door: (a, d) => `🚶 الوصول للمحطات ≈ ${a} دقيقة ← من الباب للباب ≈ <b>${d} دقيقة</b>`,
+    steps: "الخطوات", board: "اركب", changeTo: "بدّل على", at: "من", towards: "في اتجاه",
+    ride: (n) => (n === 1 ? "واركب <b>محطة</b> واحدة" : n === 2 ? "واركب <b>محطتين</b>" : `واركب <b>${n}</b> ${n > 10 ? "محطة" : "محطات"}`), getOff: "انزل في", transferSt: "(محطة تبديل)",
+    allStations: (n) => `كل المحطات بالترتيب (${n})`,
+    trTitle: "الوصول للمحطات (المواصلات)",
+    toStation: (a, s) => `من <b>${a}</b> إلى محطة <b>${s}</b>`, fromStation: (s, a) => `من محطة <b>${s}</b> إلى <b>${a}</b>`,
+    walk: "مشي", microbus: "ميكروباص (سرفيس)", taxi: "تاكسي أبيض", ride_hailing: "أوبر / كريم / إن درايف",
+    free: "مجاناً", approx: "≈", maps: "الخطوط بالتفصيل في Google Maps",
+    trNote: "تقديرات على حسب المسافة. التاكسي الأبيض بتعريفة القاهرة (15 جنيه فتح العداد شامل أول كيلو، وبعدها 4 جنيه لكل كيلو، حسب تعريفة مارس 2026). أجرة الميكروباص ثابتة لكل خط ومكتوبة على ملصق في العربية، فالرقم هنا مجرد تقدير. أسعار التطبيقات بتتغير حسب الطلب.",
+    total: (lo, hi) => `💰 الإجمالي التقريبي مع المواصلات: <b>${lo === hi ? lo : lo + "–" + hi} جنيه</b> (تذكرة المترو + أرخص خيار في كل طرف)`,
+    sameSt: "المكانين ليهم نفس المحطة، فمش محتاج المترو في الرحلة دي. 🚶",
+    cmpTitle: "BFS مقابل Dijkstra", cmpFew: "أقل محطات", cmpFast: "الأسرع", time: "الوقت",
+    whySame: "الخوارزميتين رجّعوا <b>نفس الطريق</b>. في الرحلة دي أقل عدد محطات هو كمان الأسرع، فالـ penalty بتاع التبديل مغيّرش حاجة.",
+    whyDiff: (ms, tm) => `الطريقين <b>مختلفين</b> لأن الخوارزميتين بيقيسوا "الأحسن" بشكل مختلف:<ul><li><b>BFS</b> بيعتبر كل محطة = 1 وبيقلّل <i>عدد المحطات</i> بس. مش عارف إن التبديل بياخد وقت.</li><li><b>Dijkstra</b> بيستخدم الدقايق الحقيقية (${ms} دقيقة للمحطة + ${tm} دقايق للتبديل).</li></ul>`,
+    whyMore: (ds, dx, dt) => `هنا Dijkstra بيمشي ${ds} محطة زيادة بس بيوفّر ${dx} تبديل، فالرحلة <b>أسرع بـ ${dt} دقيقة</b>.`,
+    whyEqual: (dx, dt) => `الطريقين فيهم نفس عدد المحطات، بس Dijkstra محتاج ${dx} تبديل أقل، فهو <b>أسرع بـ ${dt} دقيقة</b>. الـ BFS شايف الاتنين متساويين فبيرجّع أول واحد يلاقيه.`,
+    whyTime: "الطريقين ياخدوا نفس الوقت بس بيعدّوا على محطات مختلفة.",
+    whyBfs: "الـ BFS طلع أسرع هنا بالصدفة، بس هو مش معمول لتحسين الوقت.",
+    bfsRoute: "طريق BFS", dijRoute: "طريق Dijkstra",
+    nearTitle: (a) => `أقرب المحطات لـ ${a}`, farArea: "المنطقة دي بعيدة عن المترو (أكتر من 3 كم).",
+    pickBoth: (x) => `من فضلك اختار المكانين من القايمة (الاختيار عن طريق ${x}).`, pickOne: "من فضلك اختار منطقة من القايمة.",
+    noResults: "مفيش نتيجة", cfgTime: (ms, tm) => `الوقت = عدد المحطات × ${ms} دقيقة + التبديلات × ${tm} دقايق.`, cfgTicket: "التذكرة",
+    tier: (m, p) => `حتى ${m} محطة = ${p} جنيه`,
+  },
+};
+const MODE_ALGO = { bfs: "BFS", fastest: "Dijkstra", fewest_transfers: "Dijkstra", cheapest: "Dijkstra" };
+const MODE_ORDER = ["fastest", "bfs", "fewest_transfers", "cheapest"];
+const ICON = { walk: "🚶", microbus: "🚐", taxi: "🚕", ride_hailing: "📱" };
+
+/* ======================================================================
+   State + helpers
+   ====================================================================== */
+const COS = 0.866;
+let NET = null;
+let lang = (() => { try { return localStorage.getItem("lang") || "en"; } catch (e) { return "en"; } })();
+let state = { tab: "plan", pickBy: "Area", mode: "fastest", routes: [], marks: [], extra: [], animate: false };
+let last = null;                         // last result, so we can redraw it when the language changes
+const $ = (id) => document.getElementById(id);
+const svg = $("map");
+let vb = { x: 0, y: 0, w: 100, h: 100 };
+const t = (k) => I[lang][k];
+const N = (n) => (lang === "ar" ? String(n) : String(n));
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const stn = (en) => (lang === "ar" && NET.station_ar[en]) || en;             // station name
+const areaNm = (en) => (lang === "ar" && NET.area_ar[en]) || en;             // area name
+const lineName = (l) => (lang === "ar" ? "الخط " + l.replace("Line ", "") : l);
+const lineNo = (l) => l.replace("Line ", "");
+const color = (l) => NET.colors[l];
+const P = (n) => { const [lat, lon] = NET.stations[n]; return [lon * COS * 1000, -lat * 1000]; };
+const PT = (pt) => [pt[1] * COS * 1000, -pt[0] * 1000];
+
+/* ======================================================================
+   Map (SVG)
+   ====================================================================== */
+function bbox(points, pad = 0.12) {
+  const xs = points.map((p) => p[0]), ys = points.map((p) => p[1]);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const w = Math.max(x1 - x0, 14), h = Math.max(y1 - y0, 14);
+  const r = svg.clientWidth / svg.clientHeight;
+  let W = w * (1 + 2 * pad), H = h * (1 + 2 * pad);
+  if (W / H < r) W = H * r; else H = W / r;
+  return { x: (x0 + x1) / 2 - W / 2, y: (y0 + y1) / 2 - H / 2, w: W, h: H };
+}
+function fitAll() { animateTo(bbox(Object.keys(NET.stations).map(P), 0.04)); }
+function fitRoutes() {
+  const pts = [];
+  state.routes.forEach((r) => r.route.stations.forEach((s) => pts.push(P(s))));
+  state.marks.forEach((m) => pts.push(PT(m.point)));
+  state.extra.forEach((n) => pts.push(P(n)));
+  if (pts.length) animateTo(bbox(pts, 0.22)); else fitAll();
+}
+let anim = null;
+function animateTo(target, ms = 500) {
+  cancelAnimationFrame(anim);
+  const from = { ...vb }, t0 = performance.now();
+  const step = (now) => {
+    const k = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - k, 3);
+    for (const key of ["x", "y", "w", "h"]) vb[key] = from[key] + (target[key] - from[key]) * e;
+    render();
+    if (k < 1) anim = requestAnimationFrame(step);
+  };
+  anim = requestAnimationFrame(step);
+}
+
+function render() {
+  if (!NET) return;
+  svg.setAttribute("viewBox", `${vb.x} ${vb.y} ${vb.w} ${vb.h}`);
+  const k = vb.w / svg.clientWidth;
+  const faded = state.routes.length > 0;
+  let h = "";
+  for (const [, s] of Object.entries(NET.services)) {
+    h += `<polyline points="${s.stations.map((n) => P(n).join(",")).join(" ")}" fill="none" stroke="${color(s.line)}" stroke-width="${4.5 * k}" stroke-linecap="round" stroke-linejoin="round" opacity="${faded ? 0.22 : 0.95}"/>`;
+  }
+  for (const name of Object.keys(NET.stations)) {
+    const [x, y] = P(name);
+    const inter = NET.interchanges.includes(name);
+    const lines = NET.station_lines[name].map(lineName).join(" / ");
+    if (inter) h += `<circle cx="${x}" cy="${y}" r="${6.5 * k}" fill="#fff" stroke="#14213d" stroke-width="${2.4 * k}"><title>${esc(stn(name))} (${lines})</title></circle>`;
+    else h += `<circle cx="${x}" cy="${y}" r="${2.8 * k}" fill="${color(NET.station_lines[name][0])}" opacity="${faded ? 0.35 : 1}"><title>${esc(stn(name))} (${lines})</title></circle>`;
+  }
+  if (!faded) {
+    const zoomedIn = k < 0.45;
+    for (const name of Object.keys(NET.stations)) {
+      const inter = NET.interchanges.includes(name);
+      if ((!zoomedIn && !inter) || state.extra.includes(name)) continue;
+      const [x, y] = P(name);
+      h += `<text x="${x + 8 * k}" y="${y - 7 * k}" font-size="${(inter ? 12 : 10) * k}" font-weight="${inter ? 800 : 500}" fill="#1a1f2b" stroke-width="${3 * k}">${esc(stn(name))}</text>`;
+    }
+  }
+  const doAnim = state.animate; state.animate = false;
+  state.routes.forEach((r) => {
+    const route = r.route;
+    if (route.stations.length < 2) return;
+    const all = route.stations.map((n) => P(n).join(",")).join(" ");
+    if (r.style === "bfs") {
+      h += `<polyline points="${all}" fill="none" stroke="#8e44ad" stroke-width="${11 * k}" stroke-dasharray="${14 * k} ${9 * k}" opacity=".6"/>`;
+    } else {
+      h += `<polyline points="${all}" fill="none" stroke="#14213d" stroke-width="${10 * k}" stroke-linecap="round" stroke-linejoin="round"/>`;
+      route.legs.forEach((leg) => {
+        h += `<polyline points="${leg.stations.map((n) => P(n).join(",")).join(" ")}" pathLength="1" class="${doAnim ? "anim" : ""}" fill="none" stroke="${color(leg.line)}" stroke-width="${6 * k}" stroke-linecap="round" stroke-linejoin="round"/>`;
+      });
+    }
+  });
+  const lastR = state.routes[state.routes.length - 1];
+  if (lastR) {
+    const route = lastR.route, n = route.stations.length;
+    route.stations.forEach((s, i) => {
+      const key = i === 0 || i === n - 1 || route.transfer_stations.includes(s);
+      if (n > 16 && !key) return;
+      const [x, y] = P(s);
+      h += `<text x="${x + 11 * k}" y="${y - 9 * k}" font-size="${(key ? 13 : 11) * k}" font-weight="${key ? 800 : 600}" fill="#14213d" stroke-width="${3.5 * k}">${esc(stn(s))}</text>`;
+    });
+    state.routes.forEach((r) => {
+      const st = r.route.stations;
+      r.route.transfer_stations.forEach((tt) => {
+        const [x, y] = P(tt);
+        h += `<rect x="${x - 7 * k}" y="${y - 7 * k}" width="${14 * k}" height="${14 * k}" fill="#fca311" stroke="#14213d" stroke-width="${2.4 * k}" transform="rotate(45 ${x} ${y})"/>`;
+      });
+      const [sx, sy] = P(st[0]), [ex, ey] = P(st[st.length - 1]);
+      h += `<circle cx="${sx}" cy="${sy}" r="${9 * k}" fill="#22c55e" stroke="#14213d" stroke-width="${3 * k}"/>`;
+      h += `<rect x="${ex - 9 * k}" y="${ey - 9 * k}" width="${18 * k}" height="${18 * k}" rx="${3 * k}" fill="#ef4444" stroke="#14213d" stroke-width="${3 * k}"/>`;
+    });
+  }
+  state.extra.forEach((nm, i) => {
+    const [x, y] = P(nm);
+    h += `<circle cx="${x}" cy="${y}" r="${10 * k}" fill="#fff" stroke="#ea7a0a" stroke-width="${3.5 * k}"/><text x="${x}" y="${y + 4.5 * k}" text-anchor="middle" font-size="${13 * k}" font-weight="800" fill="#14213d" stroke-width="0">${i + 1}</text>`;
+    h += `<text x="${x + 14 * k}" y="${y - 10 * k}" font-size="${12 * k}" font-weight="800" fill="#14213d" stroke-width="${3.5 * k}">${esc(stn(nm))}</text>`;
+  });
+  state.marks.forEach((m) => {
+    const [x, y] = PT(m.point);
+    if (m.station) {
+      const [sx, sy] = P(m.station);
+      h += `<line x1="${x}" y1="${y}" x2="${sx}" y2="${sy}" stroke="#ea7a0a" stroke-width="${2.5 * k}" stroke-dasharray="${5 * k} ${5 * k}"/>`;
+    }
+    h += `<text x="${x}" y="${y + 6 * k}" text-anchor="middle" font-size="${24 * k}" fill="#ea7a0a" stroke-width="${3 * k}">★</text>`;
+    h += `<text x="${x + 14 * k}" y="${y + 20 * k}" font-size="${12 * k}" font-weight="800" fill="#a04000" stroke-width="${3.5 * k}">${esc(areaNm(m.label))}</text>`;
+  });
+  svg.innerHTML = h;
+}
+
+let drag = null;
+svg.addEventListener("pointerdown", (e) => { drag = { x: e.clientX, y: e.clientY }; svg.setPointerCapture(e.pointerId); svg.classList.add("drag"); cancelAnimationFrame(anim); });
+svg.addEventListener("pointermove", (e) => {
+  if (!drag) return;
+  const k = vb.w / svg.clientWidth;
+  vb.x -= (e.clientX - drag.x) * k; vb.y -= (e.clientY - drag.y) * k;
+  drag = { x: e.clientX, y: e.clientY }; render();
+});
+svg.addEventListener("pointerup", () => { drag = null; svg.classList.remove("drag"); });
+function zoomAt(f, cx = 0.5, cy = 0.5) {
+  const nw = vb.w * f, nh = vb.h * f;
+  vb = { x: vb.x + (vb.w - nw) * cx, y: vb.y + (vb.h - nh) * cy, w: nw, h: nh }; render();
+}
+svg.addEventListener("wheel", (e) => {
+  e.preventDefault();
+  const r = svg.getBoundingClientRect();
+  zoomAt(e.deltaY > 0 ? 1.15 : 1 / 1.15, (e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
+}, { passive: false });
+$("zin").onclick = () => zoomAt(1 / 1.4); $("zout").onclick = () => zoomAt(1.4); $("zfit").onclick = () => fitRoutes();
+window.addEventListener("resize", render);
+
+/* ======================================================================
+   Searchable combo box (English + Arabic)
+   ====================================================================== */
+function norm(s) {
+  return String(s).toLowerCase().replace(/[ً-ٟـ]/g, "").replace(/[أإآ]/g, "ا")
+    .replace(/ى/g, "ي").replace(/ة/g, "ه").replace(/[()\/.\-_,]/g, " ").replace(/\s+/g, " ").trim();
+}
+function itemsFor(kind) {            // kind: "Area" | "Station"
+  const src = kind === "Area" ? NET.areas : NET.stations, ar = kind === "Area" ? NET.area_ar : NET.station_ar;
+  return Object.keys(src).map((k) => ({ key: k, en: k, ar: ar[k] || k }))
+    .sort((a, b) => (lang === "ar" ? a.ar.localeCompare(b.ar, "ar") : a.en.localeCompare(b.en)));
+}
+const disp = (it) => (lang === "ar" ? it.ar : it.en);
+const other = (it) => (lang === "ar" ? it.en : it.ar);
+
+function makeCombo(input, getItems) {
+  const dd = document.createElement("div"); dd.className = "dd"; dd.hidden = true;
+  input.parentElement.appendChild(dd);
+  let shown = [], active = -1;
+  const choose = (it) => { input.value = disp(it); input.dataset.key = it.key; dd.hidden = true; };
+  function show() {
+    const q = norm(input.value);
+    shown = getItems().filter((it) => !q || norm(it.en).includes(q) || norm(it.ar).includes(q)).slice(0, 60);
+    active = -1;
+    dd.innerHTML = shown.length ? shown.map((it, i) => `<div data-idx="${i}"><span>${esc(disp(it))}</span><small>${esc(other(it))}</small></div>`).join("")
+      : `<div class="none">${esc(t("noResults"))}</div>`;
+    dd.hidden = false;
+  }
+  dd.addEventListener("mousedown", (e) => {
+    e.preventDefault();
+    const el = e.target.closest("[data-idx]"); if (el) choose(shown[+el.dataset.idx]);
+  });
+  input.addEventListener("focus", () => { input.select(); show(); });
+  input.addEventListener("input", () => { delete input.dataset.key; show(); });
+  input.addEventListener("blur", () => { dd.hidden = true; });
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault(); if (dd.hidden) show();
+      active = (active + (e.key === "ArrowDown" ? 1 : -1) + shown.length) % Math.max(shown.length, 1);
+      [...dd.children].forEach((c, i) => c.classList.toggle("act", i === active));
+      dd.children[active] && dd.children[active].scrollIntoView({ block: "nearest" });
+    } else if (e.key === "Enter") {
+      if (!dd.hidden && shown.length) { e.preventDefault(); choose(shown[active >= 0 ? active : 0]); }
+    } else if (e.key === "Escape") dd.hidden = true;
+  });
+}
+function keyOf(input, items) {       // typed text -> canonical English key (or null)
+  if (input.dataset.key) return input.dataset.key;
+  const q = norm(input.value); if (!q) return null;
+  const hit = items.find((it) => norm(it.en) === q || norm(it.ar) === q);
+  return hit ? hit.key : null;
+}
+function setCombo(input, key, kind) {
+  const it = itemsFor(kind).find((x) => x.key === key);
+  if (it) { input.value = disp(it); input.dataset.key = key; } else { input.value = ""; delete input.dataset.key; }
+}
+
+/* ======================================================================
+   HTML builders
+   ====================================================================== */
+const lineBadge = (l) => `<span class="pill" style="background:${color(l)}">${esc(lineName(l))}</span>`;
+
+function transportHtml(e, dir) {
+  if (!e.point || !e.access.length) return "";
+  const head = dir === "to" ? t("toStation")(esc(areaNm(e.label)), esc(stn(e.station))) : t("fromStation")(esc(stn(e.station)), esc(areaNm(e.label)));
+  const rows = e.access.map((o) => {
+    const price = o.price_max === 0 ? t("free") : `${o.price_min}–${o.price_max} ${t("egp")}`;
+    return `<div class="opt"><span class="ic">${ICON[o.mode]}</span><span>${esc(t(o.mode))}</span><span class="pr">${price}<small>${t("approx")} ${o.minutes} ${t("min")}</small></span></div>`;
+  }).join("");
+  return `<div class="tr-block"><div class="tr-title">${head} <span style="color:var(--muted);font-weight:500">(${e.km} ${t("km")})</span></div>${rows}${e.maps && e.km >= 0.5 ? `<a class="maps" target="_blank" rel="noopener" href="${e.maps}">🗺️ ${t("maps")}</a>` : ""}</div>`;
+}
+function endpointsHtml(a, b) {
+  const row = (k, e) => {
+    if (e.point) return `<div><span class="k">${k}</span><span>${esc(areaNm(e.label))} ${lang === "ar" ? "←" : "→"} ${t("nearestStation")} <b>${esc(stn(e.station))}</b> <span style="color:var(--muted)">(${e.km} ${t("km")}${e.walk <= 45 ? (lang === "ar" ? "، " : ", ") + "~" + e.walk + " " + t("minWalk") : ""})</span>${e.far ? `<div class="warn">${t("far")}</div>` : ""}</span></div>`;
+    return `<div><span class="k">${k}</span><span><b>${esc(stn(e.label))}</b></span></div>`;
+  };
+  return `<div class="endpoints">${row(t("fromK"), a)}${row(t("toK"), b)}</div>`;
+}
+function stepsHtml(route) {
+  if (!route.n_stations) return "";
+  let h = '<ol class="steps">';
+  route.legs.forEach((leg, i) => {
+    const n = leg.stations.length - 1, c = color(leg.line), lastLeg = i === route.legs.length - 1;
+    h += `<li class="step" style="--c:${c}"><span class="badge">${lineNo(leg.line)}</span><div class="txt">
+      ${i === 0 ? t("board") : "<b>" + t("changeTo") + "</b>"} ${lineBadge(leg.line)} ${t("at")} <b>${esc(stn(leg.stations[0]))}</b> ${t("towards")} <b>${esc(stn(leg.toward))}</b> — ${t("ride")(n)}.</div></li>`;
+    h += `<li class="step" style="--c:${lastLeg ? "#14213d" : color(route.legs[i + 1].line)}"><span class="badge" style="background:${lastLeg ? "#ef4444" : "#fca311"};color:${lastLeg ? "#fff" : "#14213d"}">${lastLeg ? "🏁" : "↔"}</span><div class="txt">
+      ${t("getOff")} <b>${esc(stn(leg.stations[leg.stations.length - 1]))}</b>${lastLeg ? "." : ` <span style='color:var(--muted)'>${t("transferSt")}</span>.`}</div></li>`;
+  });
+  return h + "</ol>";
+}
+function stationsHtml(route, open) {
+  return `<details ${open ? "open" : ""}><summary>${t("allStations")(route.stations.length)}</summary><div class="stlist">` +
+    route.legs.map((l) => `${lineBadge(l.line)} ${l.stations.map((s) => esc(stn(s))).join(lang === "ar" ? " ← " : " → ")}`).join("<br>") + "</div></details>";
+}
+function statsHtml(r, accessMin, trTotal) {
+  let h = `<div class="stats">
+    <div class="stat"><div class="n">${r.n_stations}</div><div class="t">${t("stations")}</div></div>
+    <div class="stat"><div class="n">${r.transfers}</div><div class="t">${t("transfers")}</div></div>
+    <div class="stat"><div class="n">${r.minutes}<small> ${t("min")}</small></div><div class="t">${t("metroTime")}</div></div>
+    <div class="stat price"><div class="n">${r.price}<small> ${t("egp")}</small></div><div class="t">${t("ticket")}</div></div></div>`;
+  if (r.transfer_stations.length) h += `<div class="door">🔁 ${t("changeAt")}: <b>${r.transfer_stations.map((s) => esc(stn(s))).join(lang === "ar" ? "، " : ", ")}</b></div>`;
+  if (accessMin) h += `<div class="door">${t("door")(accessMin, r.minutes + accessMin)}</div>`;
+  if (trTotal) h += `<div class="total">${t("total")(r.price + trTotal.lo, r.price + trTotal.hi)}</div>`;
+  return h;
+}
+function cheapest(e) {
+  if (!e.access || !e.access.length) return { lo: 0, hi: 0 };
+  const c = e.access.reduce((a, b) => (b.price_min < a.price_min ? b : a));
+  return { lo: c.price_min, hi: c.price_max };
+}
+
+/* ======================================================================
+   Show the last result (also used when the language changes)
+   ====================================================================== */
+function showLast() {
+  const out = $("out");
+  if (!last) { out.innerHTML = ""; return; }
+  const d = last.data;
+  if (last.kind === "err") { out.innerHTML = `<div class="err">${esc(last.msg())}</div>`; return; }
+  if (last.kind === "same") {
+    out.innerHTML = `<div class="card">${endpointsHtml(d.start, d.end)}<p>${t("sameSt")}</p></div>`; return;
+  }
+  if (last.kind === "route") {
+    const a = cheapest(d.start), b = cheapest(d.end);
+    const hasTr = d.start.point || d.end.point;
+    const tr = hasTr ? { lo: a.lo + b.lo, hi: a.hi + b.hi } : null;
+    const access = (d.start.access_min || 0) + (d.end.access_min || 0);
+    const trCard = hasTr ? `<h3>${t("trTitle")}</h3>${transportHtml(d.start, "to")}${transportHtml(d.end, "from")}<div class="tr-note">${t("trNote")}</div>` : "";
+    out.innerHTML = `<div class="card"><h3 style="margin-top:0">${esc(t(last.mode) + " · " + MODE_ALGO[last.mode])}</h3>${endpointsHtml(d.start, d.end)}
+      ${statsHtml(d.route, access, tr)}<h3>${t("steps")}</h3>${stepsHtml(d.route)}${stationsHtml(d.route)}${trCard}</div>`;
+    return;
+  }
+  if (last.kind === "compare") {
+    const b = d.bfs, j = d.dijkstra, wi = d.why_info, c = NET.config;
+    let why;
+    if (wi.same) why = t("whySame");
+    else {
+      why = t("whyDiff")(c.min_per_station, c.transfer_min) +
+        (wi.dt > 0 ? (wi.ds > 0 ? t("whyMore")(wi.ds, wi.dx, wi.dt) : t("whyEqual")(wi.dx, wi.dt)) : wi.dt === 0 ? t("whyTime") : t("whyBfs"));
+    }
+    const row = (lab, f) => `<tr><td>${lab}</td><td>${f(b)}</td><td>${f(j)}</td></tr>`;
+    out.innerHTML = `<div class="card"><h3 style="margin-top:0">${t("cmpTitle")}</h3>${endpointsHtml(d.start, d.end)}
+      <table class="cmp"><tr><th></th><th style="color:#8e44ad">BFS<br><small>${t("cmpFew")}</small></th><th>Dijkstra<br><small>${t("cmpFast")}</small></th></tr>
+      ${row(t("stations"), (r) => r.n_stations)}${row(t("transfers"), (r) => r.transfers)}
+      ${row(t("time"), (r) => r.minutes + " " + t("min"))}${row(t("ticket"), (r) => r.price + " " + t("egp"))}</table>
+      <div class="why">${why}</div>
+      <h3>${t("bfsRoute")}</h3>${stationsHtml(b, true)}<h3>${t("dijRoute")}</h3>${stationsHtml(j, true)}</div>`;
+    return;
+  }
+  if (last.kind === "near") {
+    out.innerHTML = `<div class="card"><h3 style="margin-top:0">${esc(t("nearTitle")(areaNm(d.area)))}</h3>` +
+      d.stations.map((s, i) => `<div class="nearest-item"><span class="rank">${i + 1}</span><span style="flex:1"><b>${esc(stn(s.name))}</b><br>${s.lines.map(lineBadge).join(" ")}</span><span style="text-align:end">${s.km} ${t("km")}${s.walk <= 45 ? `<br><span style="color:var(--muted);font-size:12px">~${s.walk} ${t("minWalk")}</span>` : ""}</span></div>`).join("") +
+      (d.far ? `<div class="warn">${t("farArea")}</div>` : "") + "</div>";
+  }
+}
+
+/* ======================================================================
+   Legend / texts / language
+   ====================================================================== */
+function renderLegend() {
+  const cmp = last && last.kind === "compare";
+  let h = [1, 2, 3].map((n) => `<div><span class="sw" style="background:var(--l${n})"></span>${esc(lineName("Line " + n))}</div>`).join("");
+  h += `<div><span class="mk" style="border-radius:50%;background:#fff"></span>${t("interchange")}</div>`;
+  if (state.routes.length) {
+    h += cmp ? `<div><span class="sw" style="background:repeating-linear-gradient(90deg,#8e44ad 0 6px,transparent 6px 10px)"></span>${t("bfsLeg")}</div><div><span class="sw" style="background:#14213d"></span>${t("dijLeg")}</div>`
+      : `<div><span class="mk" style="background:#22c55e;border-radius:50%"></span>${t("start")}</div><div><span class="mk" style="background:#ef4444"></span>${t("end")}</div><div><span class="mk" style="background:#fca311;transform:rotate(45deg)"></span>${t("change")}</div>`;
+  }
+  $("legend").innerHTML = h;
+}
+function buildModes() {
+  $("modes").innerHTML = MODE_ORDER.map((k) =>
+    `<button class="chip ${k === state.mode ? "on" : ""}" data-m="${k}"><b>${t(k)}</b><small>${MODE_ALGO[k]}</small></button>`).join("");
+  $("modes").querySelectorAll(".chip").forEach((b) => b.onclick = () => { state.mode = b.dataset.m; buildModes(); });
+}
+function buildHint() {
+  const c = NET.config;
+  $("cfgHint").innerHTML = `${t("cfgTime")(c.min_per_station, c.transfer_min)}<br>${t("cfgTicket")}: ` + c.tiers.map(([m, p]) => t("tier")(m, p)).join(lang === "ar" ? "، " : ", ") + ".";
+}
+function applyLang(first) {
+  const prev = { from: $("from").dataset.key, to: $("to").dataset.key, near: $("nearArea").dataset.key };
+  document.documentElement.lang = lang; document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+  document.title = t("title");
+  document.querySelectorAll("[data-i]").forEach((el) => { if (el.dataset.i in I[lang]) el.textContent = t(el.dataset.i); });
+  document.querySelectorAll("[data-ph]").forEach((el) => (el.placeholder = t("ph")));
+  $("lang").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.l === lang));
+  if (!first) { setCombo($("from"), prev.from, state.pickBy); setCombo($("to"), prev.to, state.pickBy); setCombo($("nearArea"), prev.near, "Area"); }
+  buildModes(); buildHint(); showLast(); renderLegend(); render();
+}
+$("lang").querySelectorAll("button").forEach((b) => b.onclick = () => {
+  lang = b.dataset.l; try { localStorage.setItem("lang", lang); } catch (e) { }
+  applyLang(false);
+});
+
+/* ======================================================================
+   Actions
+   ====================================================================== */
+function setDefaults() {
+  setCombo($("from"), state.pickBy === "Area" ? "Heliopolis (Korba)" : "Nasser", state.pickBy);
+  setCombo($("to"), state.pickBy === "Area" ? "Maadi (Degla)" : "Bulaq El Dakrour", state.pickBy);
+}
+$("pickSeg").querySelectorAll("button").forEach((b) => b.onclick = () => {
+  state.pickBy = b.dataset.v;
+  $("pickSeg").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
+  setDefaults();
+});
+$("swap").onclick = () => {
+  const f = $("from"), t2 = $("to"), fv = f.value, fk = f.dataset.key, tk = t2.dataset.key;
+  f.value = t2.value; t2.value = fv;
+  if (tk) f.dataset.key = tk; else delete f.dataset.key;
+  if (fk) t2.dataset.key = fk; else delete t2.dataset.key;
+};
+$("tab-plan").onclick = () => setTab("plan"); $("tab-near").onclick = () => setTab("near");
+function setTab(tb) {
+  state.tab = tb;
+  $("tab-plan").classList.toggle("on", tb === "plan"); $("tab-near").classList.toggle("on", tb === "near");
+  $("plan").hidden = tb !== "plan"; $("near").hidden = tb !== "near";
+  last = null; state.routes = []; state.marks = []; state.extra = []; showLast(); renderLegend(); fitAll();
+}
+function marksOf(a, b) { return [a, b].filter((e) => e.point).map((e) => ({ label: e.label, point: e.point, station: e.station })); }
+function setErr(fn) { last = { kind: "err", msg: fn }; showLast(); }
+function readInputs() {
+  const items = itemsFor(state.pickBy);
+  const a = keyOf($("from"), items), b = keyOf($("to"), items);
+  if (!a || !b) { setErr(() => t("pickBoth")(t(state.pickBy === "Area" ? "area" : "station"))); return null; }
+  return { pick_by: state.pickBy, start: a, end: b };
+}
+/* ---- Python runs inside the browser (Pyodide): api.py -> metro_algorithms.py ---- */
+let pyApi = null;
+async function initPython() {
+  const py = await loadPyodide();
+  for (const [name, src] of Object.entries(window.PY_FILES)) py.FS.writeFile(name, src);
+  pyApi = py.pyimport("api");
+}
+async function pyCall(fn, arg) {
+  const r = JSON.parse(pyApi.dispatch(fn, JSON.stringify(arg || {})));
+  if (r.error) throw new Error(r.error);
+  return r;
+}
+const post = (url, body) => pyCall(url.split("/").pop(), body);
+const toOut = () => $("out").scrollIntoView({ behavior: "smooth", block: "nearest" });
+
+$("go").onclick = async () => {
+  const inp = readInputs(); if (!inp) return;
+  try {
+    const d = await post("/api/route", { ...inp, mode: state.mode });
+    state.marks = marksOf(d.start, d.end); state.extra = [];
+    if (d.same_station) { state.routes = []; last = { kind: "same", data: d }; }
+    else { state.routes = [{ route: d.route, style: "main" }]; state.animate = true; last = { kind: "route", data: d, mode: state.mode }; }
+    showLast(); renderLegend(); fitRoutes(); toOut();
+  } catch (e) { setErr(() => e.message); }
+};
+$("cmp").onclick = async () => {
+  const inp = readInputs(); if (!inp) return;
+  try {
+    const d = await post("/api/compare", inp);
+    state.marks = marksOf(d.start, d.end); state.extra = [];
+    if (d.same_station) { state.routes = []; last = { kind: "same", data: d }; }
+    else { state.routes = [{ route: d.bfs, style: "bfs" }, { route: d.dijkstra, style: "dijkstra" }]; state.animate = true; last = { kind: "compare", data: d }; }
+    showLast(); renderLegend(); fitRoutes(); toOut();
+  } catch (e) { setErr(() => e.message); }
+};
+$("nearGo").onclick = async () => {
+  const area = keyOf($("nearArea"), itemsFor("Area"));
+  if (!area) { setErr(() => t("pickOne")); return; }
+  const d = await pyCall("nearest", { area });
+  state.routes = []; state.extra = d.stations.map((x) => x.name);
+  state.marks = [{ label: d.area, point: d.point, station: d.stations[0].name }];
+  last = { kind: "near", data: d };
+  showLast(); renderLegend(); fitRoutes(); toOut();
+};
+
+/* ======================================================================
+   Start
+   ====================================================================== */
+(async function init() {
+  try { await initPython(); NET = await pyCall("network"); }
+  catch (e) { $("loading").innerHTML = "<div class='err' style='max-width:340px;text-align:center'>Could not load Python (Pyodide). Check your internet connection and reload.<br>تعذّر تحميل بايثون، اتأكد من الإنترنت وجرّب تاني.</div>"; throw e; }
+  $("loading").remove();
+  makeCombo($("from"), () => itemsFor(state.pickBy));
+  makeCombo($("to"), () => itemsFor(state.pickBy));
+  makeCombo($("nearArea"), () => itemsFor("Area"));
+  setDefaults(); setCombo($("nearArea"), "Maadi (Degla)", "Area");
+  vb = bbox(Object.keys(NET.stations).map(P), 0.04);
+  applyLang(true);
+  fitAll();
+})();
+</script>
+</body>
+</html>
