@@ -20,27 +20,6 @@ The website is static (HTML + JS). The Python files run **inside the browser** w
 | `py_bundle.js` | **Generated** copy of the Python files for the browser |
 | `build_bundle.py` | Regenerates `py_bundle.js` |
 
-## Run it
-Double-click `index.html` (internet is needed the first time to download Pyodide, a few seconds).
-
-Test the algorithms alone, no browser: `python metro_algorithms.py`
-
-## After editing a Python file
-```
-python build_bundle.py
-```
-then refresh the page.
-
-## Publish on GitHub Pages (free link)
-1. Create a new **public** repo on github.com (for example `cairo-metro-guide`).
-2. Upload all the files in this folder (drag and drop, or `git push`).
-3. Repo → **Settings → Pages** → Source: **Deploy from a branch** → Branch: `main` / `(root)` → Save.
-4. After a minute the site is live at `https://<your-username>.github.io/<repo-name>/`.
-
-### Custom domain (optional)
-Settings → Pages → **Custom domain** → type your domain → Save.
-Then at your domain provider add DNS records (see GitHub docs: "Managing a custom domain for your GitHub Pages site").
-Tick **Enforce HTTPS** when it becomes available.
 
 ## Notes
 - Station and area coordinates are approximate.
