@@ -2,7 +2,17 @@
 <html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
-<link rel="icon" href="data:,">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#800020">
+<meta name="description" content="Cairo Metro route planner: fastest route, fewest transfers, ticket price and time. | دليل مترو القاهرة: أسرع طريق، عدد التبديلات، سعر التذكرة والوقت.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Cairo Metro Guide | دليل مترو القاهرة">
+<meta property="og:description" content="Route, transfers, ticket price and time between any two metro stations. | الطريق والتبديل وسعر التذكرة والوقت بين أي محطتين.">
+<meta property="og:image" content="icon.svg">
+<meta name="twitter:card" content="summary">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cairo Metro Guide</title>
 <script src="https://cdn.jsdelivr.net/npm/pyodide@314.0.8/pyodide.js"></script>
@@ -166,6 +176,7 @@
         <button class="btn primary" id="go" data-i="go"></button>
         <button class="btn ghost" id="cmp" data-i="cmp"></button>
       </div>
+      <button class="btn ghost" id="share" data-i="share" style="width:100%;margin-top:10px" hidden></button>
       <p class="hint" id="cfgHint"></p>
     </div>
 
@@ -199,7 +210,8 @@ const I = {
     area: "Area", station: "Station", from: "From (where you live)", to: "To (where you want to go)",
     ph: "Type to search (English or Arabic)…", routeType: "Route type",
     fastest: "Fastest", bfs: "Fewest stations", fewest_transfers: "Fewest transfers", cheapest: "Cheapest",
-    go: "Find route", cmp: "Compare BFS vs Dijkstra",
+    go: "Find route", cmp: "Compare BFS vs Dijkstra", share: "🔗 Share this route", copied: "Link copied ✓",
+    fareNote: "Ticket price is approximate and may change; check the official metro tariff.",
     yourArea: "Your area", nearGo: "Show nearest stations", nearHint: "Straight-line distance, walking at 5 km/h.",
     line: "Line", interchange: "Interchange", start: "Start", end: "End", change: "Change",
     bfsLeg: "BFS", dijLeg: "Dijkstra",
@@ -236,7 +248,8 @@ const I = {
     area: "المنطقة", station: "المحطة", from: "من (مكان سكنك)", to: "إلى (المكان اللي رايحه)",
     ph: "اكتب للبحث (عربي أو إنجليزي)…", routeType: "نوع الرحلة",
     fastest: "الأسرع", bfs: "أقل عدد محطات", fewest_transfers: "أقل تبديلات", cheapest: "الأرخص",
-    go: "ابحث عن الطريق", cmp: "قارن BFS و Dijkstra",
+    go: "ابحث عن الطريق", cmp: "قارن BFS و Dijkstra", share: "🔗 شارك الطريق", copied: "تم نسخ الرابط ✓",
+    fareNote: "سعر التذكرة تقريبي وقد يتغير، راجع تعريفة المترو الرسمية.",
     yourArea: "منطقتك", nearGo: "اعرض أقرب المحطات", nearHint: "المسافة في خط مستقيم، والمشي بسرعة 5 كم/ساعة.",
     line: "الخط", interchange: "محطة تبديل", start: "البداية", end: "النهاية", change: "تبديل",
     bfsLeg: "BFS", dijLeg: "Dijkstra",
@@ -525,6 +538,7 @@ function statsHtml(r, accessMin, trTotal) {
     <div class="stat"><div class="n">${r.minutes}<small> ${t("min")}</small></div><div class="t">${t("metroTime")}</div></div>
     <div class="stat price"><div class="n">${r.price}<small> ${t("egp")}</small></div><div class="t">${t("ticket")}</div></div></div>`;
   if (r.transfer_stations.length) h += `<div class="door">🔁 ${t("changeAt")}: <b>${r.transfer_stations.map((s) => esc(stn(s))).join(lang === "ar" ? "، " : ", ")}</b></div>`;
+  h += `<div class="door">ℹ️ ${t("fareNote")}</div>`;
   if (accessMin) h += `<div class="door">${t("door")(accessMin, r.minutes + accessMin)}</div>`;
   if (trTotal) h += `<div class="total">${t("total")(r.price + trTotal.lo, r.price + trTotal.hi)}</div>`;
   return h;
@@ -672,7 +686,7 @@ $("go").onclick = async () => {
     state.marks = marksOf(d.start, d.end); state.extra = [];
     if (d.same_station) { state.routes = []; last = { kind: "same", data: d }; }
     else { state.routes = [{ route: d.route, style: "main" }]; state.animate = true; last = { kind: "route", data: d, mode: state.mode }; }
-    showLast(); renderLegend(); fitRoutes(); toOut();
+    showLast(); renderLegend(); fitRoutes(); toOut(); setHash(inp, state.mode);
   } catch (e) { setErr(() => e.message); }
 };
 $("cmp").onclick = async () => {
@@ -695,6 +709,32 @@ $("nearGo").onclick = async () => {
   showLast(); renderLegend(); fitRoutes(); toOut();
 };
 
+/* ---- share link: #by=..&from=..&to=..&mode=.. ---- */
+let lastInp = null;
+function setHash(inp, mode) {
+  lastInp = { ...inp, mode };
+  const q = new URLSearchParams({ by: inp.pick_by, from: inp.start, to: inp.end, mode });
+  try { history.replaceState(null, "", "#" + q.toString()); } catch (e) { }
+  $("share").hidden = false;
+}
+$("share").onclick = async () => {
+  const url = location.href;
+  try { if (navigator.share) { await navigator.share({ title: t("title"), url }); return; } } catch (e) { return; }
+  try { await navigator.clipboard.writeText(url); } catch (e) { prompt("", url); return; }
+  const old = $("share").textContent; $("share").textContent = t("copied");
+  setTimeout(() => ($("share").textContent = t("share")), 1800);
+};
+function applyHash() {
+  const q = new URLSearchParams(location.hash.slice(1));
+  if (!q.get("from") || !q.get("to")) return;
+  const by = q.get("by") === "Area" ? "Area" : "Station";
+  state.pickBy = by;
+  $("pickSeg").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x.dataset.v === by));
+  setCombo($("from"), q.get("from"), by); setCombo($("to"), q.get("to"), by);
+  if (q.get("mode") && MODE_ORDER.includes(q.get("mode"))) state.mode = q.get("mode");
+  buildModes(); $("go").click();
+}
+
 /* ======================================================================
    Start
    ====================================================================== */
@@ -709,6 +749,8 @@ $("nearGo").onclick = async () => {
   vb = bbox(Object.keys(NET.stations).map(P), 0.04);
   applyLang(true);
   fitAll();
+  applyHash();
+  if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(() => { });
 })();
 </script>
 </body>

@@ -47,3 +47,9 @@ Tick **Enforce HTTPS** when it becomes available.
 - Metro ticket tiers: 10 / 12 / 15 / 20 EGP (fares since 27 March 2026).
 - White taxi: 15 EGP start (includes 1st km) + 4 EGP/km (Cairo tariff, March 2026).
   Microbus and app prices are estimates only.
+
+## New in this version
+- Share button: the route is stored in the link (`#by=..&from=..&to=..`), so a WhatsApp link opens the same route.
+- Works offline after the first visit (`sw.js` caches the site and Python). Installable on a phone (`manifest.webmanifest`).
+- Link preview tags (title/description) and a fare disclaimer.
+Note: keep sw.js, manifest.webmanifest and icon.svg next to index.html when uploading. If you change files later, raise `CACHE` in sw.js (metro-v2).
