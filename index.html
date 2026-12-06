@@ -135,7 +135,10 @@
   @media(max-width:900px){
     body{height:auto}
     main{grid-template-columns:1fr}
-    .mapwrap{height:70vh;order:-1}
+    .mapwrap{height:38vh;min-height:250px;order:-1}
+    .legend{left:8px;top:8px;padding:6px 8px;font-size:10.5px;gap:3px}
+    .zoom{right:8px;bottom:8px}
+    .zoom button{width:32px;height:32px;font-size:17px}
     .stripes{display:none}
     header p{display:none}
   }
@@ -224,7 +227,7 @@ const I = {
     allStations: (n) => `All stations in order (${n})`,
     trTitle: "Getting to and from the stations",
     toStation: (a, s) => `From <b>${a}</b> to <b>${s}</b> station`, fromStation: (s, a) => `From <b>${s}</b> station to <b>${a}</b>`,
-    walk: "Walk", microbus: "Microbus (serfis)", taxi: "White taxi", ride_hailing: "Uber / Careem / inDrive",
+    walk: "Walk", microbus: "Microbus (serfis)", taxi: "White taxi", ride_hailing: "Uber / inDrive / DiDi",
     free: "Free", approx: "~", maps: "Exact bus / microbus lines in Google Maps",
     trNote: "Estimates based on distance. White taxi uses the Cairo tariff (15 EGP to start, including the first km, then 4 EGP per km, as of March 2026). Microbus fares are fixed per line and posted on a sticker on the vehicle, so the range here is only an estimate. App prices change with demand.",
     total: (lo, hi) => `💰 Estimated total with transport: <b>${lo === hi ? lo : lo + "–" + hi} EGP</b> (metro ticket + the cheapest option at each end)`,
@@ -262,7 +265,7 @@ const I = {
     allStations: (n) => `كل المحطات بالترتيب (${n})`,
     trTitle: "الوصول للمحطات (المواصلات)",
     toStation: (a, s) => `من <b>${a}</b> إلى محطة <b>${s}</b>`, fromStation: (s, a) => `من محطة <b>${s}</b> إلى <b>${a}</b>`,
-    walk: "مشي", microbus: "ميكروباص (سرفيس)", taxi: "تاكسي أبيض", ride_hailing: "أوبر / كريم / إن درايف",
+    walk: "مشي", microbus: "ميكروباص (سرفيس)", taxi: "تاكسي أبيض", ride_hailing: "أوبر / إن درايف / ديدي",
     free: "مجاناً", approx: "≈", maps: "الخطوط بالتفصيل في Google Maps",
     trNote: "تقديرات على حسب المسافة. التاكسي الأبيض بتعريفة القاهرة (15 جنيه فتح العداد شامل أول كيلو، وبعدها 4 جنيه لكل كيلو، حسب تعريفة مارس 2026). أجرة الميكروباص ثابتة لكل خط ومكتوبة على ملصق في العربية، فالرقم هنا مجرد تقدير. أسعار التطبيقات بتتغير حسب الطلب.",
     total: (lo, hi) => `💰 الإجمالي التقريبي مع المواصلات: <b>${lo === hi ? lo : lo + "–" + hi} جنيه</b> (تذكرة المترو + أرخص خيار في كل طرف)`,
@@ -416,15 +419,32 @@ function render() {
   svg.innerHTML = h;
 }
 
-let drag = null;
-svg.addEventListener("pointerdown", (e) => { drag = { x: e.clientX, y: e.clientY }; svg.setPointerCapture(e.pointerId); svg.classList.add("drag"); cancelAnimationFrame(anim); });
-svg.addEventListener("pointermove", (e) => {
-  if (!drag) return;
-  const k = vb.w / svg.clientWidth;
-  vb.x -= (e.clientX - drag.x) * k; vb.y -= (e.clientY - drag.y) * k;
-  drag = { x: e.clientX, y: e.clientY }; render();
+const ptrs = new Map();                  // active fingers / mouse: id -> {x,y}
+let pinch = 0;
+svg.addEventListener("pointerdown", (e) => {
+  ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); svg.setPointerCapture(e.pointerId);
+  svg.classList.add("drag"); cancelAnimationFrame(anim);
+  if (ptrs.size === 2) { const [p, q] = [...ptrs.values()]; pinch = Math.hypot(p.x - q.x, p.y - q.y); }
 });
-svg.addEventListener("pointerup", () => { drag = null; svg.classList.remove("drag"); });
+svg.addEventListener("pointermove", (e) => {
+  const old = ptrs.get(e.pointerId); if (!old) return;
+  const now = { x: e.clientX, y: e.clientY };
+  if (ptrs.size === 1) {                 // one finger / mouse: drag the map
+    const k = vb.w / svg.clientWidth;
+    vb.x -= (now.x - old.x) * k; vb.y -= (now.y - old.y) * k;
+    ptrs.set(e.pointerId, now); render();
+  } else if (ptrs.size === 2) {          // two fingers: pinch to zoom (and move)
+    ptrs.set(e.pointerId, now);
+    const [p, q] = [...ptrs.values()], d = Math.hypot(p.x - q.x, p.y - q.y);
+    if (pinch > 0 && d > 0) {
+      const r = svg.getBoundingClientRect();
+      zoomAt(pinch / d, ((p.x + q.x) / 2 - r.left) / r.width, ((p.y + q.y) / 2 - r.top) / r.height);
+    }
+    pinch = d;
+  }
+});
+const endPtr = (e) => { ptrs.delete(e.pointerId); pinch = 0; if (!ptrs.size) svg.classList.remove("drag"); };
+svg.addEventListener("pointerup", endPtr); svg.addEventListener("pointercancel", endPtr);
 function zoomAt(f, cx = 0.5, cy = 0.5) {
   const nw = vb.w * f, nh = vb.h * f;
   vb = { x: vb.x + (vb.w - nw) * cx, y: vb.y + (vb.h - nh) * cy, w: nw, h: nh }; render();

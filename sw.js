@@ -1,5 +1,5 @@
 // Offline support: app files + Python (Pyodide) are cached after the first visit.
-const CACHE = "metro-v1";
+const CACHE = "metro-v2";
 const APP = ["./", "index.html", "py_bundle.js", "icon.svg", "manifest.webmanifest"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(APP)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });

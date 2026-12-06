@@ -287,7 +287,7 @@ def access_options(km):
       - walk        : free, only for short distances
       - microbus    : ESTIMATE (the real fare is fixed per line, posted on the vehicle)
       - taxi        : Cairo white-taxi tariff (flag fall incl. 1st km + EGP per extra km)
-      - ride_hailing: ESTIMATE = taxi price x 1.0 .. 1.6 (Uber / Careem / inDrive)
+      - ride_hailing: ESTIMATE = taxi price x 1.0 .. 1.6 (Uber / inDrive / DiDi)
     """
     road = max(km * ROAD_FACTOR, 0.1)
     # cars are slow in the city centre and faster on long highway trips
